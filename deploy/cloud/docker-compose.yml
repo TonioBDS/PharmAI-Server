@@ -4,7 +4,11 @@
 #   cp .env.example .env    # puis remplir DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BRAVE_SEARCH_KEY
 #   docker compose up -d
 #
-# Seul Caddy est exposé (ports 80 et 443). Le serveur et la base restent sur le réseau interne.
+# HTTPS : deux possibilités (docs/CLOUD.md)
+#  - machine dédiée : Caddy prend les ports 80 et 443 (COMPOSE_PROFILES=caddy dans .env) ;
+#  - machine qui a déjà un Apache ou un Nginx : il transmet le domaine au serveur, joignable
+#    seulement depuis la machine elle-même sur 127.0.0.1:${LOCAL_PORT}.
+# La base n'est jamais exposée.
 services:
   db:
     image: postgres:16-alpine
@@ -40,9 +44,13 @@ services:
       IMAGE_SEARCH_MONTHLY_LIMIT: ${IMAGE_SEARCH_MONTHLY_LIMIT:-900}
       # 0 : aucun partage effacé automatiquement (un abonné n'est jamais supprimé)
       INACTIVE_DAYS: "0"
+    ports:
+      # Seulement en local : pour un proxy déjà présent sur la machine (Apache, Nginx)
+      - "127.0.0.1:${LOCAL_PORT:-8095}:8080"
     networks: [interne]
 
   caddy:
+    profiles: [caddy]
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on: [server]
@@ -51,8 +59,8 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
-      DOMAIN: ${DOMAIN:?définir DOMAIN dans .env}
-      ACME_EMAIL: ${ACME_EMAIL:?définir ACME_EMAIL dans .env}
+      DOMAIN: ${DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

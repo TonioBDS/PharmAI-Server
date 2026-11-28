@@ -7,8 +7,9 @@ Les fichiers sont dans [`deploy/cloud/`](../deploy/cloud) :
 
 | Fichier | Rôle |
 |---|---|
-| `docker-compose.yml` | PostgreSQL, serveur PharmAI (image publiée, version figée), Caddy, sauvegarde quotidienne |
+| `docker-compose.yml` | PostgreSQL, serveur PharmAI (image publiée, version figée), Caddy (facultatif), sauvegarde quotidienne |
 | `Caddyfile` | HTTPS automatique (Let's Encrypt) ; seules `/health` et `/v1/…` sont transmises au serveur |
+| `apache-pharmai-cloud.conf` | Site Apache, si la machine a déjà un Apache sur les ports 80 et 443 |
 | `.env.example` | Réglages à copier en `.env` (domaine, mot de passe, clé Brave…) |
 
 > **Données de santé.** Le cloud stocke, pour le compte de tiers, des armoires chiffrées de bout
@@ -24,8 +25,17 @@ Les fichiers sont dans [`deploy/cloud/`](../deploy/cloud) :
   partages du serveur, donc aux abonnés.
 - `INACTIVE_DAYS=0` (forcé) : aucun partage n'est effacé automatiquement. Un abonné n'est jamais
   supprimé ; la période de grâce après la fin d'un abonnement sera gérée avec l'abonnement.
-- Seul Caddy est joignable (ports 80 et 443) ; le serveur et la base sont sur un réseau Docker
-  interne. Le serveur lit l'adresse d'origine transmise par Caddy pour limiter les tentatives.
+- La base n'est jamais exposée. Le serveur n'est joignable que depuis la machine elle-même
+  (`127.0.0.1:8095`) ou par Caddy. Il lit l'adresse d'origine transmise par le proxy pour
+  limiter les tentatives.
+
+## HTTPS : machine dédiée ou Apache existant
+
+- **Machine dédiée** (ports 80 et 443 libres) : mettre `COMPOSE_PROFILES=caddy` dans `.env`.
+  Caddy obtient et renouvelle seul le certificat.
+- **Apache déjà présent** (autres sites sur la machine) : laisser Caddy désactivé et ajouter
+  le site `apache-pharmai-cloud.conf` (instructions en tête du fichier), puis le certificat
+  avec `certbot --apache`. Les autres sites ne sont pas modifiés.
 
 ## Première mise en service
 
@@ -39,7 +49,8 @@ cp .env.example .env
 openssl rand -base64 32        # à coller dans POSTGRES_PASSWORD
 nano .env                      # DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BRAVE_SEARCH_KEY
 docker compose up -d
-docker compose logs -f caddy   # attendre « certificate obtained successfully »
+curl http://127.0.0.1:8095/health
+# puis HTTPS (section précédente) : Caddy, ou le site Apache + certbot
 curl https://<domaine>/health  # {"status":"ok",…,"registration":false,"imageSearch":"devices"}
 ```
 
