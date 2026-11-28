@@ -86,14 +86,16 @@ puis `certbot renew --cert-name <domaine> --dry-run`.
 
 ## Mise à jour
 
-Changer `PHARMAI_VERSION` dans `.env` (version publiée sur `ghcr.io/toniobds/pharmai-server`),
-puis :
-
 ```bash
-docker compose pull server && docker compose up -d server
+/opt/pharmai-cloud/deploy/cloud/mettre-a-jour.sh          # version du dépôt (main)
+/opt/pharmai-cloud/deploy/cloud/mettre-a-jour.sh 0.7.0    # version précise, ou retour en arrière
 ```
 
-Les migrations de la base s'appliquent seules au démarrage. Faire une sauvegarde juste avant.
+Le script sauvegarde la base (`sauvegardes/pharmai-avant-maj-…sql.gz`), met à jour le dépôt,
+télécharge l'image (sans rien changer si elle n'est pas encore publiée), met à jour
+`PHARMAI_VERSION` dans `.env`, redémarre et vérifie que le serveur répond dans la bonne version.
+Les migrations de la base s'appliquent seules au démarrage. Une nouvelle version est publiée
+quelques minutes après chaque fusion sur main.
 
 ## Sauvegardes
 
