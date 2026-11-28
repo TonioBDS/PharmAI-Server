@@ -140,16 +140,23 @@ le crédit offert de 5 $ ; 0 : sans plafond). Le nom cherché passe dans le corp
 dans les journaux), n'est pas enregistré et n'est gardé en mémoire que 24 h, pour ne pas payer deux
 fois la même recherche.
 
+Service sur abonnement (PharmAI Cloud, inutile pour un serveur personnel) : `SUBSCRIPTIONS` (false),
+`SUBSCRIPTION_GRACE_DAYS` (30). Chaque foyer a alors une date de fin d'abonnement ; la recherche
+d'images est réservée aux abonnements en cours, un foyer abonné n'est jamais effacé pour inactivité,
+et un partage dont l'abonnement est terminé depuis plus que le délai de grâce est effacé du serveur
+(les téléphones gardent leurs données). Voir [docs/CLOUD.md](docs/CLOUD.md).
+
 ## API v1
 
 Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède qu'à son foyer.
 
 | Méthode | Chemin | Qui | Rôle |
 | --- | --- | --- | --- |
-| GET | `/health` | tous | État du serveur et de la base ; `imageSearch` : `false`, `devices` ou `public` |
-| POST | `/v1/images/search` | appareils (ou tous si `IMAGE_SEARCH_PUBLIC`) | Recherche d'images `{q, lang?}` → `images: [{thumbnail, url, width?, height?, source?}]` ; `404` sans clé, `429` au-delà des plafonds |
+| GET | `/health` | tous | État du serveur et de la base ; `imageSearch` : `false`, `devices` ou `public` ; `subscriptions` |
+| POST | `/v1/images/search` | appareils (ou tous si `IMAGE_SEARCH_PUBLIC`) | Recherche d'images `{q, lang?}` → `images: [{thumbnail, url, width?, height?, source?}]` ; `404` sans clé, `429` au-delà des plafonds, `402` sans abonnement en cours (si `SUBSCRIPTIONS`) |
 | POST | `/v1/households` | sans jeton | Crée un foyer et son premier appareil (administrateur), si `ALLOW_REGISTRATION` |
 | DELETE | `/v1/households/:id` | admin | Arrête le partage : efface le foyer du serveur |
+| GET | `/v1/households/:id/subscription` | tous | Abonnement : `enabled` (serveur sur abonnement), `status` (`active`, `grace`, `expired`, `none`), `paidUntil`, `deleteAfter` |
 | POST | `/v1/households/:id/invites` | admin | Crée un code d'invitation à usage unique |
 | POST | `/v1/invites/join` | sans jeton | Dépose une demande d'ajout `{inviteCode, deviceName, publicKey}` → `requestId`, `deviceToken` (inactif jusqu'à validation) |
 | PUT | `/v1/households/:id/recovery` | admin | Enregistre le kit de secours `{token, envelope}` (haché du jeton ; trousseau scellé pour la clé de secours) |

@@ -8,12 +8,13 @@ export const lastActivitySql = `COALESCE((SELECT MAX(COALESCE(d.last_seen_at, d.
 /**
  * Efface les foyers dont aucun téléphone ne s'est connecté depuis `days` jours.
  * Les téléphones gardent toute leur armoire : seul le partage disparaît du serveur.
+ * Un foyer abonné n'est jamais effacé pour inactivité (voir purgeExpired pour la fin d'abonnement).
  * Renvoie le nombre de foyers effacés.
  */
 export async function purgeInactive(db: Db, days: number, now = new Date()): Promise<number> {
   if (days <= 0) return 0;
   const cutoff = new Date(now.getTime() - days * DAY).toISOString();
-  const { rows } = await db.query<{ id: string }>(`SELECT id FROM households WHERE ${lastActivitySql} < $1`, [cutoff]);
+  const { rows } = await db.query<{ id: string }>(`SELECT id FROM households WHERE paid_until IS NULL AND ${lastActivitySql} < $1`, [cutoff]);
   for (const r of rows) await db.query('DELETE FROM households WHERE id = $1', [r.id]);
   return rows.length;
 }

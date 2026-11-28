@@ -19,15 +19,36 @@ Les fichiers sont dans [`deploy/cloud/`](../deploy/cloud) :
 
 ## Réglages propres au cloud
 
+- `SUBSCRIPTIONS=true` : chaque foyer a une date de fin d'abonnement (section suivante).
 - `ALLOW_REGISTRATION=false` : personne ne crée de partage librement. L'ouverture se fera avec
-  l'abonnement (à développer).
+  l'achat dans l'app (à développer) ; en attendant, ouvrir le temps de créer un partage de test.
 - `IMAGE_SEARCH_PUBLIC=false` (forcé) : la recherche d'images n'est servie qu'aux téléphones des
   partages du serveur, donc aux abonnés.
-- `INACTIVE_DAYS=0` (forcé) : aucun partage n'est effacé automatiquement. Un abonné n'est jamais
-  supprimé ; la période de grâce après la fin d'un abonnement sera gérée avec l'abonnement.
+- `INACTIVE_DAYS=0` (forcé) : aucun partage n'est effacé pour inactivité. Un abonné ne l'est de
+  toute façon jamais.
 - La base n'est jamais exposée. Le serveur n'est joignable que depuis la machine elle-même
   (`127.0.0.1:8095`) ou par Caddy. Il lit l'adresse d'origine transmise par le proxy pour
   limiter les tentatives.
+
+## Abonnements
+
+Un foyer est soit **abonné** (date de fin payée), soit **hors abonnement** (créé à la main, pour
+des tests par exemple). États affichés à l'app (`GET /v1/households/:id/subscription`) :
+
+| État | Partage | Recherche d'images | Effacement |
+|---|---|---|---|
+| `active` (abonnement en cours) | oui | oui | jamais |
+| `grace` (terminé depuis moins de `SUBSCRIPTION_GRACE_DAYS`, 30 j) | oui | non | à la fin de la grâce |
+| `expired` | effacé au prochain nettoyage quotidien ; les téléphones gardent leurs données | | |
+| `none` (hors abonnement) | oui | non | jamais (sauf `INACTIVE_DAYS`) |
+
+En attendant l'achat dans l'app (Google Play, App Store), l'abonnement se fixe à la main :
+
+```bash
+docker compose exec server node dist/cli.js foyers                                 # identifiants, téléphones, état
+docker compose exec server node dist/cli.js abonner <foyer> 2027-12-31             # payé jusqu'à cette date incluse
+docker compose exec server node dist/cli.js sans-abonnement <foyer>
+```
 
 ## HTTPS : machine dédiée ou Apache existant
 

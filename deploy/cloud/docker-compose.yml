@@ -42,7 +42,11 @@ services:
       BRAVE_SEARCH_KEY: ${BRAVE_SEARCH_KEY:-}
       IMAGE_SEARCH_PUBLIC: "false"
       IMAGE_SEARCH_MONTHLY_LIMIT: ${IMAGE_SEARCH_MONTHLY_LIMIT:-900}
-      # 0 : aucun partage effacé automatiquement (un abonné n'est jamais supprimé)
+      # Service sur abonnement : un abonné n'est jamais supprimé ; un partage dont l'abonnement
+      # est terminé depuis plus que le délai de grâce est effacé (les téléphones gardent leurs données)
+      SUBSCRIPTIONS: "true"
+      SUBSCRIPTION_GRACE_DAYS: ${SUBSCRIPTION_GRACE_DAYS:-30}
+      # 0 : aucun partage effacé pour inactivité
       INACTIVE_DAYS: "0"
     ports:
       # Seulement en local : pour un proxy déjà présent sur la machine (Apache, Nginx)

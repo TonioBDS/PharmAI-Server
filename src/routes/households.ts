@@ -3,6 +3,7 @@ import { bearer, hash, newInviteCode, newToken, parseScopes, randomUUID, rateLim
 import type { Config } from '../config.js';
 import { deleteAfter } from '../cleanup.js';
 import { Db, iso, Query } from '../db.js';
+import { subscriptionOf } from '../subscription.js';
 
 const deviceNameSchema = { type: 'string', minLength: 1, maxLength: 80 } as const;
 const uuidSchema = { type: 'string', format: 'uuid' } as const;
@@ -80,6 +81,15 @@ export async function householdRoutes(app: FastifyInstance, opts: { db: Db; conf
   app.delete('/v1/households/:householdId', { schema: { params: householdParams }, preHandler: admin }, async (request, reply) => {
     await db.query('DELETE FROM households WHERE id = $1', [request.device!.householdId]);
     return reply.code(204).send();
+  });
+
+  /**
+   * Abonnement du foyer, pour l'afficher dans l'app. `enabled` faux : serveur sans abonnements
+   * (serveur personnel), rien à afficher.
+   */
+  app.get('/v1/households/:householdId/subscription', { schema: { params: householdParams }, preHandler: anyDevice }, async (request) => {
+    const { rows } = await db.query<{ paid_until: unknown }>('SELECT paid_until FROM households WHERE id = $1', [request.device!.householdId]);
+    return { enabled: config.subscriptions, ...subscriptionOf(rows[0]?.paid_until, config.subscriptionGraceDays) };
   });
 
   // ---------- Invitations et demandes d'ajout ----------
