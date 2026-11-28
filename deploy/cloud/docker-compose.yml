@@ -1,0 +1,99 @@
+# PharmAI Cloud : serveur hébergé par LET US GEEK pour plusieurs foyers.
+# PostgreSQL + serveur PharmAI + Caddy (HTTPS automatique Let's Encrypt) + sauvegarde quotidienne.
+# Guide : docs/CLOUD.md
+#   cp .env.example .env    # puis remplir DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BRAVE_SEARCH_KEY
+#   docker compose up -d
+#
+# HTTPS : deux possibilités (docs/CLOUD.md)
+#  - machine dédiée : Caddy prend les ports 80 et 443 (COMPOSE_PROFILES=caddy dans .env) ;
+#  - machine qui a déjà un Apache ou un Nginx : il transmet le domaine au serveur, joignable
+#    seulement depuis la machine elle-même sur 127.0.0.1:${LOCAL_PORT}.
+# La base n'est jamais exposée.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pharmai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+      POSTGRES_DB: pharmai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [interne]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pharmai -d pharmai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    # Version figée : on met à jour en changeant PHARMAI_VERSION dans .env, jamais « latest »
+    image: ghcr.io/toniobds/pharmai-server:${PHARMAI_VERSION:?définir PHARMAI_VERSION dans .env}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://pharmai:${POSTGRES_PASSWORD}@db:5432/pharmai
+      # Pas de création de partage libre : l'ouverture se fera avec l'abonnement
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Recherche d'images réservée aux téléphones des partages du serveur (les abonnés)
+      BRAVE_SEARCH_KEY: ${BRAVE_SEARCH_KEY:-}
+      IMAGE_SEARCH_PUBLIC: "false"
+      IMAGE_SEARCH_MONTHLY_LIMIT: ${IMAGE_SEARCH_MONTHLY_LIMIT:-900}
+      # 0 : aucun partage effacé automatiquement (un abonné n'est jamais supprimé)
+      INACTIVE_DAYS: "0"
+    ports:
+      # Seulement en local : pour un proxy déjà présent sur la machine (Apache, Nginx)
+      - "127.0.0.1:${LOCAL_PORT:-8095}:8080"
+    networks: [interne]
+
+  caddy:
+    profiles: [caddy]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [interne]
+
+  sauvegarde:
+    # Copie quotidienne de la base (armoires chiffrées par les téléphones), 14 jours gardés.
+    # Les fichiers arrivent dans ./sauvegardes : les copier aussi hors de la machine (docs/CLOUD.md).
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./sauvegardes:/sauvegardes
+    networks: [interne]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/sauvegardes/pharmai-$$(date +%Y%m%d-%H%M).sql.gz
+          pg_dump -h db -U pharmai pharmai | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "sauvegarde $$f"
+          find /sauvegardes -name 'pharmai-*.sql.gz' -mtime +14 -delete
+          sleep 86400
+        done
+
+networks:
+  interne:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
