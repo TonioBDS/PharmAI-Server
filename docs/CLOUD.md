@@ -9,7 +9,7 @@ Les fichiers sont dans [`deploy/cloud/`](../deploy/cloud) :
 |---|---|
 | `docker-compose.yml` | PostgreSQL, serveur PharmAI (image publiée, version figée), Caddy (facultatif), sauvegarde quotidienne |
 | `Caddyfile` | HTTPS automatique (Let's Encrypt) ; seules `/health` et `/v1/…` sont transmises au serveur |
-| `apache-pharmai-cloud.conf` | Site Apache, si la machine a déjà un Apache sur les ports 80 et 443 |
+| `apache-pharmai-cloud.conf`, `apache-pharmai-cloud-ssl.conf` | Sites Apache HTTP (certificat, redirection) et HTTPS, si la machine a déjà un Apache sur les ports 80 et 443 |
 | `.env.example` | Réglages à copier en `.env` (domaine, mot de passe, clé Brave…) |
 
 > **Données de santé.** Le cloud stocke, pour le compte de tiers, des armoires chiffrées de bout
@@ -34,8 +34,8 @@ Les fichiers sont dans [`deploy/cloud/`](../deploy/cloud) :
 - **Machine dédiée** (ports 80 et 443 libres) : mettre `COMPOSE_PROFILES=caddy` dans `.env`.
   Caddy obtient et renouvelle seul le certificat.
 - **Apache déjà présent** (autres sites sur la machine) : laisser Caddy désactivé et ajouter
-  le site `apache-pharmai-cloud.conf` (instructions en tête du fichier), puis le certificat
-  avec `certbot --apache`. Les autres sites ne sont pas modifiés.
+  les sites `apache-pharmai-cloud.conf` puis `apache-pharmai-cloud-ssl.conf` (instructions en
+  tête du premier fichier), avec un certificat obtenu par `certbot certonly --webroot`. Les autres sites ne sont pas modifiés.
 
 ## Première mise en service
 
@@ -50,7 +50,7 @@ openssl rand -base64 32        # à coller dans POSTGRES_PASSWORD
 nano .env                      # DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BRAVE_SEARCH_KEY
 docker compose up -d
 curl http://127.0.0.1:8095/health
-# puis HTTPS (section précédente) : Caddy, ou le site Apache + certbot
+# puis HTTPS (section précédente) : Caddy, ou les sites Apache + certbot
 curl https://<domaine>/health  # {"status":"ok",…,"registration":false,"imageSearch":"devices"}
 ```
 
