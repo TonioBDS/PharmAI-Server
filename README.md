@@ -37,6 +37,7 @@ Dans l'app : Réglages → Partage → « Créer un partage », avec l'adresse d
   proxy HTTPS). Choisissez l'adresse définitive avant de créer le partage.
 - **Sauvegarde** : copiez le volume `data` (fichier `pharmai.db`).
 - **PostgreSQL** (plusieurs foyers, service hébergé) : `docker compose -f docker-compose.postgres.yml up -d --build`.
+- **PharmAI Cloud** (service hébergé par LET US GEEK, HTTPS, sauvegardes) : [docs/CLOUD.md](docs/CLOUD.md).
 
 > **Données de santé.** Héberger ce serveur pour votre propre foyer ne pose pas de difficulté.
 > L'ouvrir à d'autres personnes revient, en France, à héberger des données de santé pour

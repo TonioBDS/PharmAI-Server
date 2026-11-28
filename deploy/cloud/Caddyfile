@@ -1,0 +1,21 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode gzip
+	# Les téléphones n'utilisent que /health et /v1/… ; tout le reste est refusé
+	@api path /health /v1/*
+	handle @api {
+		reverse_proxy server:8080
+	}
+	handle {
+		respond 404
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	# Pas de journal d'accès Caddy : le serveur PharmAI journalise déjà, sans jeton
+}

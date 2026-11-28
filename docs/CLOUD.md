@@ -1,0 +1,80 @@
+# PharmAI Cloud : déployer le serveur hébergé
+
+Ce guide sert à LET US GEEK pour mettre en ligne le serveur de l'offre payante. Pour héberger
+votre propre serveur, suivez plutôt [DEPLOIEMENT.md](DEPLOIEMENT.md).
+
+Les fichiers sont dans [`deploy/cloud/`](../deploy/cloud) :
+
+| Fichier | Rôle |
+|---|---|
+| `docker-compose.yml` | PostgreSQL, serveur PharmAI (image publiée, version figée), Caddy, sauvegarde quotidienne |
+| `Caddyfile` | HTTPS automatique (Let's Encrypt) ; seules `/health` et `/v1/…` sont transmises au serveur |
+| `.env.example` | Réglages à copier en `.env` (domaine, mot de passe, clé Brave…) |
+
+> **Données de santé.** Le cloud stocke, pour le compte de tiers, des armoires chiffrées de bout
+> en bout. En France, l'hébergement de données de santé pour autrui relève en principe de la
+> certification HDS ; le chiffrement ne suffit pas forcément à l'écarter. Ne pas ouvrir le
+> service au public avant d'avoir tranché ce point (hébergeur certifié HDS ou avis juridique).
+
+## Réglages propres au cloud
+
+- `ALLOW_REGISTRATION=false` : personne ne crée de partage librement. L'ouverture se fera avec
+  l'abonnement (à développer).
+- `IMAGE_SEARCH_PUBLIC=false` (forcé) : la recherche d'images n'est servie qu'aux téléphones des
+  partages du serveur, donc aux abonnés.
+- `INACTIVE_DAYS=0` (forcé) : aucun partage n'est effacé automatiquement. Un abonné n'est jamais
+  supprimé ; la période de grâce après la fin d'un abonnement sera gérée avec l'abonnement.
+- Seul Caddy est joignable (ports 80 et 443) ; le serveur et la base sont sur un réseau Docker
+  interne. Le serveur lit l'adresse d'origine transmise par Caddy pour limiter les tentatives.
+
+## Première mise en service
+
+Prérequis : une machine Linux avec Docker et Docker Compose, ports 80 et 443 ouverts, et un nom
+de domaine dont l'enregistrement DNS (A, et AAAA si IPv6) pointe vers elle.
+
+```bash
+git clone https://github.com/TonioBDS/PharmAI-Server.git
+cd PharmAI-Server/deploy/cloud
+cp .env.example .env
+openssl rand -base64 32        # à coller dans POSTGRES_PASSWORD
+nano .env                      # DOMAIN, ACME_EMAIL, POSTGRES_PASSWORD, BRAVE_SEARCH_KEY
+docker compose up -d
+docker compose logs -f caddy   # attendre « certificate obtained successfully »
+curl https://<domaine>/health  # {"status":"ok",…,"registration":false,"imageSearch":"devices"}
+```
+
+## Mise à jour
+
+Changer `PHARMAI_VERSION` dans `.env` (version publiée sur `ghcr.io/toniobds/pharmai-server`),
+puis :
+
+```bash
+docker compose pull server && docker compose up -d server
+```
+
+Les migrations de la base s'appliquent seules au démarrage. Faire une sauvegarde juste avant.
+
+## Sauvegardes
+
+Le service `sauvegarde` écrit chaque jour `sauvegardes/pharmai-AAAAMMJJ-HHMM.sql.gz` et garde 14
+jours. Ces copies sont sur la même machine : les recopier ailleurs (autre hébergeur, NAS), par
+exemple avec une tâche `rsync` ou `rclone` quotidienne. Le contenu des armoires y est chiffré par
+les téléphones ; les métadonnées (noms des téléphones, dates de connexion) ne le sont pas, donc
+ces fichiers restent confidentiels.
+
+Restauration (remplace toute la base actuelle par la copie choisie) :
+
+```bash
+docker compose stop server
+docker compose exec db dropdb -U pharmai pharmai
+docker compose exec db createdb -U pharmai pharmai
+gunzip -c sauvegardes/pharmai-AAAAMMJJ-HHMM.sql.gz | docker compose exec -T db psql -U pharmai pharmai
+docker compose start server
+```
+
+## Sécurité de la machine
+
+- Accès SSH par clé uniquement, pas de connexion root par mot de passe.
+- Pare-feu : seuls 22 (SSH, idéalement restreint), 80 et 443.
+- Mises à jour de sécurité automatiques du système (`unattended-upgrades` sur Debian/Ubuntu).
+- Le fichier `.env` contient le mot de passe de la base et la clé Brave : ne jamais le publier.
