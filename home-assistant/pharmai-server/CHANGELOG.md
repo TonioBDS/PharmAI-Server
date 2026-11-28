@@ -1,5 +1,10 @@
 # Journal des versions
 
+## 0.7.0
+
+- Préparation de PharmAI Cloud (service sur abonnement) : rien ne change pour un serveur personnel.
+- Un foyer abonné n'est jamais effacé pour inactivité.
+
 ## 0.6.0
 
 - Recherche d'images pour la photo des produits : avec une clé Brave Search (option `brave_search_key`), l'app affiche une grille d'images à toucher, sans passer par le navigateur.

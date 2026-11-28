@@ -117,6 +117,10 @@ const PG_MIGRATIONS: string[] = [
   ALTER TABLE households ADD COLUMN recovery_envelope TEXT;
   CREATE UNIQUE INDEX households_recovery_idx ON households(recovery_hash);
   `,
+  // 6 : abonnement (PharmAI Cloud) : date de fin payée ; NULL : foyer hors abonnement
+  `
+  ALTER TABLE households ADD COLUMN paid_until TIMESTAMPTZ;
+  `,
 ];
 
 const SQLITE_MIGRATIONS: string[] = [
@@ -216,6 +220,10 @@ const SQLITE_MIGRATIONS: string[] = [
   ALTER TABLE households ADD COLUMN recovery_hash TEXT;
   ALTER TABLE households ADD COLUMN recovery_envelope TEXT;
   CREATE UNIQUE INDEX households_recovery_idx ON households(recovery_hash);
+  `,
+  // 6 : abonnement (PharmAI Cloud) : date de fin payée ; NULL : foyer hors abonnement
+  `
+  ALTER TABLE households ADD COLUMN paid_until TEXT;
   `,
 ];
 

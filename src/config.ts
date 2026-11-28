@@ -26,6 +26,13 @@ export interface Config {
   imageSearchRateLimit: number;
   /** Recherches d'images transmises à Brave par mois (0 : sans plafond). */
   imageSearchMonthlyLimit: number;
+  /**
+   * Service sur abonnement (PharmAI Cloud) : chaque foyer a une date de fin d'abonnement.
+   * Désactivé par défaut : un serveur personnel n'en voit rien.
+   */
+  subscriptions: boolean;
+  /** Jours de grâce après la fin d'un abonnement, avant l'effacement du partage. */
+  subscriptionGraceDays: number;
 }
 
 function bool(value: string | undefined, fallback: boolean): boolean {
@@ -58,6 +65,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     imageSearchRateLimit: int(env.IMAGE_SEARCH_RATE_LIMIT, 30),
     // ≈ le crédit mensuel offert par Brave (5 $, soit 1 000 recherches), avec une marge
     imageSearchMonthlyLimit: int(env.IMAGE_SEARCH_MONTHLY_LIMIT, 900, true),
+    subscriptions: bool(env.SUBSCRIPTIONS, false),
+    subscriptionGraceDays: int(env.SUBSCRIPTION_GRACE_DAYS, 30, true),
   };
 }
 

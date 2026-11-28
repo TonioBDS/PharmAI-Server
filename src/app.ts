@@ -6,8 +6,9 @@ import { changeRoutes } from './routes/changes.js';
 import { householdRoutes } from './routes/households.js';
 import { imageRoutes } from './routes/images.js';
 import { purgeInactive } from './cleanup.js';
+import { purgeExpired } from './subscription.js';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 
 /** `fetch` : remplacé dans les tests (appels à Brave Search). */
 export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } = {}): FastifyInstance {
@@ -22,7 +23,13 @@ export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } 
 
   app.get('/health', async () => {
     await db.query('SELECT 1 AS ok');
-    return { status: 'ok', version: VERSION, registration: config.allowRegistration, imageSearch: config.braveSearchKey ? (config.imageSearchPublic ? 'public' : 'devices') : false };
+    return {
+      status: 'ok',
+      version: VERSION,
+      registration: config.allowRegistration,
+      imageSearch: config.braveSearchKey ? (config.imageSearchPublic ? 'public' : 'devices') : false,
+      subscriptions: config.subscriptions,
+    };
   });
 
   app.register(householdRoutes, { db, config });
@@ -30,12 +37,21 @@ export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } 
   app.register(blobRoutes, { db, config });
   app.register(imageRoutes, { db, config, fetch: deps.fetch });
 
-  // Nettoyage des partages abandonnés, une fois par jour (désactivé par défaut)
-  if (config.inactiveDays > 0) {
-    const run = () =>
-      purgeInactive(db, config.inactiveDays)
-        .then((n) => n && app.log.info({ households: n }, 'foyers inactifs effacés'))
-        .catch((err) => app.log.error(err, 'nettoyage des foyers inactifs'));
+  // Nettoyage une fois par jour : partages abandonnés (désactivé par défaut) et abonnements
+  // terminés depuis plus que le délai de grâce (service sur abonnement seulement)
+  if (config.inactiveDays > 0 || config.subscriptions) {
+    const run = async () => {
+      try {
+        const inactive = await purgeInactive(db, config.inactiveDays);
+        if (inactive) app.log.info({ households: inactive }, 'foyers inactifs effacés');
+        if (config.subscriptions) {
+          const expired = await purgeExpired(db, config.subscriptionGraceDays);
+          if (expired) app.log.info({ households: expired }, 'foyers sans abonnement depuis le délai de grâce effacés');
+        }
+      } catch (err) {
+        app.log.error(err, 'nettoyage des foyers');
+      }
+    };
     let timer: NodeJS.Timeout | undefined;
     app.addHook('onReady', async () => {
       void run();

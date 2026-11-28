@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { rateLimiter, requireDevice } from '../auth.js';
 import type { Config } from '../config.js';
 import type { Db } from '../db.js';
+import { hasActiveSubscription } from '../subscription.js';
 
 /** Image proposée à l'app : vignette (affichée dans la grille) et image d'origine (récupérée au choix). */
 export interface ImageResult {
@@ -64,6 +65,10 @@ export async function imageRoutes(app: FastifyInstance, opts: { db: Db; config: 
     await limit(request, reply);
     if (reply.sent || config.imageSearchPublic) return;
     await device(request, reply);
+    // Service sur abonnement : réservée aux foyers dont l'abonnement est en cours
+    if (!reply.sent && config.subscriptions && !(await hasActiveSubscription(db, request.device!.householdId))) {
+      return reply.code(402).send({ error: 'subscription_required' });
+    }
   };
 
   app.post(
