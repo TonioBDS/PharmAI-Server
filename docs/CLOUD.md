@@ -54,6 +54,15 @@ curl http://127.0.0.1:8095/health
 curl https://<domaine>/health  # {"status":"ok",…,"registration":false,"imageSearch":"devices"}
 ```
 
+Avec Apache, vérifier que le certificat est bien renouvelé : une tâche propre au domaine,
+par exemple `/etc/cron.d/pharmai-certbot` :
+
+```
+47 4,16 * * * root certbot renew --cert-name <domaine> --quiet
+```
+
+puis `certbot renew --cert-name <domaine> --dry-run`.
+
 ## Mise à jour
 
 Changer `PHARMAI_VERSION` dans `.env` (version publiée sur `ghcr.io/toniobds/pharmai-server`),
