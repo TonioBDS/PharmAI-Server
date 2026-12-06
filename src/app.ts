@@ -28,6 +28,8 @@ export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } 
       version: VERSION,
       registration: config.allowRegistration,
       imageSearch: config.braveSearchKey ? (config.imageSearchPublic ? 'public' : 'devices') : false,
+      // Nom d'un produit par son code-barres (même clé et mêmes accès que la recherche d'images)
+      productLookup: !!config.braveSearchKey,
       subscriptions: config.subscriptions,
     };
   });
