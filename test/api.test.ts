@@ -458,3 +458,61 @@ describe('recherche d’images (relais Brave Search)', () => {
     await db.close();
   });
 });
+
+describe('nom d’un produit par son code-barres (Brave Search web)', () => {
+  const ean = '3282770397673';
+  const web = {
+    web: {
+      results: [
+        { title: 'A-Derma Exomega Control Crème Nuit Emolliente Réparatrice - Pharma GDD', url: `https://www.pharma-gdd.com/fr/a-derma-exomega?code=${ean}`, meta_url: { hostname: 'www.pharma-gdd.com' } },
+        { title: 'Achat A-Derma Exomega Control Crème Nuit 200ml | Easypara', url: 'https://www.easypara.fr/x.html', description: `EAN ${ean}`, meta_url: { hostname: 'www.easypara.fr' } },
+        { title: 'Page sans le code', url: 'https://autre.fr', description: 'rien' },
+        { title: `${ean}`, url: `https://codes.fr/${ean}` },
+      ],
+    },
+  };
+
+  async function setup(env: Record<string, string>) {
+    const db = await openDb('sqlite::memory:');
+    const calls: URL[] = [];
+    const fakeFetch = (async (url: URL) => {
+      calls.push(url);
+      return new Response(JSON.stringify(web), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+    const app = buildApp(loadConfig({ DATABASE_URL: 'sqlite::memory:', LOG_LEVEL: 'silent', ...env }), db, { fetch: fakeFetch });
+    await app.ready();
+    return { app, db, calls };
+  }
+
+  it('sans clé : désactivée', async () => {
+    const { app, db } = await setup({ IMAGE_SEARCH_PUBLIC: 'true' });
+    expect((await app.inject({ method: 'POST', url: '/v1/products/lookup', payload: { ean } })).statusCode).toBe(404);
+    expect((await app.inject({ url: '/health' })).json().productLookup).toBe(false);
+    await app.close();
+    await db.close();
+  });
+
+  it('réservée aux appareils des foyers ; noms des pages qui citent le code, cache, plafond commun', async () => {
+    const { app, db, calls } = await setup({ BRAVE_SEARCH_KEY: 'cle-test', IMAGE_SEARCH_MONTHLY_LIMIT: '2' });
+    expect((await app.inject({ method: 'POST', url: '/v1/products/lookup', payload: { ean } })).statusCode).toBe(401);
+    const { deviceToken } = (await app.inject({ method: 'POST', url: '/v1/households', payload: { deviceName: 'Test' } })).json();
+    const headers = { authorization: `Bearer ${deviceToken}` };
+    expect((await app.inject({ url: '/health' })).json().productLookup).toBe(true);
+    const res = await app.inject({ method: 'POST', url: '/v1/products/lookup', headers, payload: { ean } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().names).toEqual([
+      { name: 'A-Derma Exomega Control Crème Nuit Emolliente Réparatrice', source: 'pharma-gdd.com' },
+      { name: 'A-Derma Exomega Control Crème Nuit 200ml', source: 'easypara.fr' },
+    ]);
+    expect(calls[0].pathname).toBe('/res/v1/web/search');
+    expect(calls[0].searchParams.get('q')).toBe(ean);
+    await app.inject({ method: 'POST', url: '/v1/products/lookup', headers, payload: { ean } });
+    expect(calls).toHaveLength(1);
+    // Le plafond est partagé avec la recherche d'images
+    expect((await app.inject({ method: 'POST', url: '/v1/images/search', headers, payload: { q: 'avène' } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'POST', url: '/v1/products/lookup', headers, payload: { ean: '3282770106206' } })).json().error).toBe('monthly_limit');
+    expect((await app.inject({ method: 'POST', url: '/v1/products/lookup', headers, payload: { ean: 'abc' } })).statusCode).toBe(400);
+    await app.close();
+    await db.close();
+  });
+});

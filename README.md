@@ -140,6 +140,10 @@ le crédit offert de 5 $ ; 0 : sans plafond). Le nom cherché passe dans le corp
 dans les journaux), n'est pas enregistré et n'est gardé en mémoire que 24 h, pour ne pas payer deux
 fois la même recherche.
 
+La même clé sert à retrouver le nom d'un produit de parapharmacie par son code-barres quand les bases
+libres Open Facts ne le connaissent pas (recherche web du code, noms tirés des titres des pages de
+boutiques). Mêmes accès et même confidentialité ; le plafond mensuel est commun aux deux recherches.
+
 Service sur abonnement (PharmAI Cloud, inutile pour un serveur personnel) : `SUBSCRIPTIONS` (false),
 `SUBSCRIPTION_GRACE_DAYS` (30). Chaque foyer a alors une date de fin d'abonnement ; la recherche
 d'images est réservée aux abonnements en cours, un foyer abonné n'est jamais effacé pour inactivité,
@@ -154,6 +158,7 @@ Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède 
 | --- | --- | --- | --- |
 | GET | `/health` | tous | État du serveur et de la base ; `imageSearch` : `false`, `devices` ou `public` ; `subscriptions` |
 | POST | `/v1/images/search` | appareils (ou tous si `IMAGE_SEARCH_PUBLIC`) | Recherche d'images `{q, lang?}` → `images: [{thumbnail, url, width?, height?, source?}]` ; `404` sans clé, `429` au-delà des plafonds, `402` sans abonnement en cours (si `SUBSCRIPTIONS`) |
+| POST | `/v1/products/lookup` | comme `/v1/images/search` | Nom d'un produit par son code-barres `{ean, lang?}` → `names: [{name, source?}]` (le plus sûr d'abord, vide si rien) ; mêmes réponses d'erreur, plafond commun |
 | POST | `/v1/households` | sans jeton | Crée un foyer et son premier appareil (administrateur), si `ALLOW_REGISTRATION` |
 | DELETE | `/v1/households/:id` | admin | Arrête le partage : efface le foyer du serveur |
 | GET | `/v1/households/:id/subscription` | tous | Abonnement : `enabled` (serveur sur abonnement), `status` (`active`, `grace`, `expired`, `none`), `paidUntil`, `deleteAfter` |
