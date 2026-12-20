@@ -33,6 +33,10 @@ export interface Config {
   subscriptions: boolean;
   /** Jours de grâce après la fin d'un abonnement, avant l'effacement du partage. */
   subscriptionGraceDays: number;
+  /** Reçoit les codes d'homéopathie reconnus par les téléphones (serveur central seulement). */
+  codeContributions: boolean;
+  /** Téléphones différents qui doivent donner la même réponse pour qu'un code soit confirmé. */
+  codeMinVotes: number;
 }
 
 function bool(value: string | undefined, fallback: boolean): boolean {
@@ -67,6 +71,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     imageSearchMonthlyLimit: int(env.IMAGE_SEARCH_MONTHLY_LIMIT, 900, true),
     subscriptions: bool(env.SUBSCRIPTIONS, false),
     subscriptionGraceDays: int(env.SUBSCRIPTION_GRACE_DAYS, 30, true),
+    codeContributions: bool(env.CODE_CONTRIBUTIONS, false),
+    codeMinVotes: int(env.CODE_MIN_VOTES, 2),
   };
 }
 

@@ -150,6 +150,14 @@ d'images est réservée aux abonnements en cours, un foyer abonné n'est jamais 
 et un partage dont l'abonnement est terminé depuis plus que le délai de grâce est effacé du serveur
 (les téléphones gardent leurs données). Voir [docs/CLOUD.md](docs/CLOUD.md).
 
+Codes d'homéopathie partagés (serveur central seulement) : `CODE_CONTRIBUTIONS` (false), `CODE_MIN_VOTES` (2).
+Les codes des tubes d'homéopathie unitaire (34001… à 34005…) ne sont pas dans la base officielle des
+médicaments. Avec l'accord de l'utilisateur, un téléphone qui a reconnu un tube envoie le couple
+« code → fiche officielle (CIS) et dilution », sans compte ni foyer ; seul le haché d'un identifiant tiré
+au hasard pour cet usage permet de compter des téléphones différents. Un couple est confirmé quand au
+moins `CODE_MIN_VOTES` téléphones donnent la même réponse, majoritaire pour ce code ; PharmAI-Data
+récupère chaque semaine les couples confirmés pour le catalogue signé.
+
 ## API v1
 
 Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède qu'à son foyer.
@@ -157,6 +165,8 @@ Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède 
 | Méthode | Chemin | Qui | Rôle |
 | --- | --- | --- | --- |
 | GET | `/health` | tous | État du serveur et de la base ; `imageSearch` : `false`, `devices` ou `public` ; `subscriptions` |
+| POST | `/v1/codes/contribute` | tous (si `CODE_CONTRIBUTIONS`) | Code d'homéopathie reconnu `{code, cis, dilution?, contributor}` → `204` ; `404` si désactivé |
+| GET | `/v1/codes/confirmed` | tous (si `CODE_CONTRIBUTIONS`) | Couples confirmés → `codes: [{code, cis, dilution, votes}]` |
 | POST | `/v1/images/search` | appareils (ou tous si `IMAGE_SEARCH_PUBLIC`) | Recherche d'images `{q, lang?}` → `images: [{thumbnail, url, width?, height?, source?}]` ; `404` sans clé, `429` au-delà des plafonds, `402` sans abonnement en cours (si `SUBSCRIPTIONS`) |
 | POST | `/v1/products/lookup` | comme `/v1/images/search` | Nom d'un produit par son code-barres `{ean, lang?}` → `names: [{name, source?}]` (le plus sûr d'abord, vide si rien) ; mêmes réponses d'erreur, plafond commun |
 | POST | `/v1/households` | sans jeton | Crée un foyer et son premier appareil (administrateur), si `ALLOW_REGISTRATION` |
