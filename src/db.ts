@@ -121,6 +121,17 @@ const PG_MIGRATIONS: string[] = [
   `
   ALTER TABLE households ADD COLUMN paid_until TIMESTAMPTZ;
   `,
+  // 7 : codes de boîte d'homéopathie reconnus par les téléphones (produit du commerce, liés à aucun foyer)
+  `
+  CREATE TABLE code_contributions (
+    code TEXT NOT NULL,
+    contributor_hash TEXT NOT NULL,
+    cis TEXT NOT NULL,
+    dilution TEXT,
+    created_at TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (code, contributor_hash)
+  );
+  `,
 ];
 
 const SQLITE_MIGRATIONS: string[] = [
@@ -224,6 +235,17 @@ const SQLITE_MIGRATIONS: string[] = [
   // 6 : abonnement (PharmAI Cloud) : date de fin payée ; NULL : foyer hors abonnement
   `
   ALTER TABLE households ADD COLUMN paid_until TEXT;
+  `,
+  // 7 : codes de boîte d'homéopathie reconnus par les téléphones (produit du commerce, liés à aucun foyer)
+  `
+  CREATE TABLE code_contributions (
+    code TEXT NOT NULL,
+    contributor_hash TEXT NOT NULL,
+    cis TEXT NOT NULL,
+    dilution TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (code, contributor_hash)
+  );
   `,
 ];
 

@@ -48,6 +48,8 @@ services:
       SUBSCRIPTION_GRACE_DAYS: ${SUBSCRIPTION_GRACE_DAYS:-30}
       # 0 : aucun partage effacé pour inactivité
       INACTIVE_DAYS: "0"
+      # Serveur central : reçoit les codes d'homéopathie reconnus par les téléphones (lus par PharmAI-Data)
+      CODE_CONTRIBUTIONS: ${CODE_CONTRIBUTIONS:-true}
     ports:
       # Seulement en local : pour un proxy déjà présent sur la machine (Apache, Nginx)
       - "127.0.0.1:${LOCAL_PORT:-8095}:8080"
