@@ -83,7 +83,9 @@ l'app](home-assistant/pharmai-server/DOCS.md). Architectures : amd64 et aarch64.
 
 Un administrateur peut changer le rôle d'un membre ou d'un lecteur, et les retirer. Il ne peut ni
 rétrograder ni retirer un **autre administrateur** : chacun ne peut que se rétrograder ou partir
-lui-même, tant qu'il en reste un autre. Le dernier appareil qui quitte le partage efface le foyer.
+lui-même, tant qu'il en reste un autre. Exception : un administrateur qui ne s'est pas connecté
+depuis **8 jours** (téléphone perdu, app supprimée sans quitter le partage) peut être retiré par un
+autre administrateur ; s'il se reconnecte avant, il est de nouveau protégé. Le dernier appareil qui quitte le partage efface le foyer.
 
 ### Clé du foyer et révocation
 
@@ -182,7 +184,7 @@ Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède 
 | POST | `/v1/households/:id/join-requests/:requestId/reject` | admin | Refuse |
 | GET | `/v1/households/:id/devices` | tous | Appareils du foyer, leurs rôles et `scopes` ; `keyEpoch`, `rekeyNeeded`, `recovery` (kit enregistré), `deleteAfter` (date d'effacement sans nouvelle connexion, si `INACTIVE_DAYS`) |
 | PATCH | `/v1/households/:id/devices/:deviceId` | soi-même (nom), admin (nom, rôle, `scopes`) | Renomme, change le rôle ou les personnes partagées |
-| DELETE | `/v1/households/:id/devices/:deviceId` | soi-même, admin | Quitte le partage, ou révoque un appareil (jamais un autre administrateur) |
+| DELETE | `/v1/households/:id/devices/:deviceId` | soi-même, admin | Quitte le partage, ou révoque un appareil (un autre administrateur : seulement après 8 jours sans connexion, voir `removableAt` dans la liste des appareils) |
 | POST | `/v1/households/:id/keys` | admin | Dépose la clé renouvelée `{epoch, envelopes: [{deviceId, sealedKey}], recoveryEnvelope?}` pour tous les appareils restants (et le kit de secours) |
 | GET | `/v1/households/:id/keys` | tous | Enveloppes destinées à cet appareil, par époque |
 | POST | `/v1/households/:id/changes` | admin, member | Envoie jusqu'à 500 modifications chiffrées `{epoch, changes: [{id, scope?, nonce, ciphertext}]}` ; un `id` déjà reçu est ignoré ; `403 forbidden_scope` hors des personnes partagées ; `409 stale_epoch` si la clé a été renouvelée |
