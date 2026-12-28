@@ -5,13 +5,15 @@ import { blobRoutes } from './routes/blobs.js';
 import { changeRoutes } from './routes/changes.js';
 import { householdRoutes } from './routes/households.js';
 import { codeRoutes } from './routes/codes.js';
+import { feedbackEnabled } from './feedback.js';
+import { feedbackRoutes } from './routes/feedback.js';
 import { imageRoutes } from './routes/images.js';
 import { purgeInactive } from './cleanup.js';
 import { purgeExpired } from './subscription.js';
 
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 
-/** `fetch` : remplacé dans les tests (appels à Brave Search). */
+/** `fetch` : remplacé dans les tests (appels à Brave Search et à GitHub). */
 export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } = {}): FastifyInstance {
   const app = Fastify({
     logger: {
@@ -34,6 +36,8 @@ export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } 
       subscriptions: config.subscriptions,
       // Reçoit les codes d'homéopathie reconnus par les téléphones (serveur central)
       codes: config.codeContributions,
+      // Reçoit les retours écrits dans l'app (serveur central)
+      feedback: feedbackEnabled(config),
     };
   });
 
@@ -41,6 +45,7 @@ export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } 
   app.register(changeRoutes, { db, config });
   app.register(blobRoutes, { db, config });
   app.register(codeRoutes, { db, config });
+  app.register(feedbackRoutes, { db, config, fetch: deps.fetch });
   app.register(imageRoutes, { db, config, fetch: deps.fetch });
 
   // Nettoyage une fois par jour : partages abandonnés (désactivé par défaut) et abonnements

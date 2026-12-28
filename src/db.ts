@@ -132,6 +132,26 @@ const PG_MIGRATIONS: string[] = [
     PRIMARY KEY (code, contributor_hash)
   );
   `,
+  // 8 : retours des utilisateurs (texte effacé dès le ticket créé, captures au bout du délai annoncé)
+  `
+  CREATE TABLE feedback (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    message TEXT NOT NULL,
+    email TEXT,
+    context TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL,
+    delivered_at TIMESTAMPTZ
+  );
+  CREATE TABLE feedback_images (
+    id TEXT PRIMARY KEY,
+    feedback_id TEXT NOT NULL REFERENCES feedback(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    key_hash TEXT UNIQUE,
+    data TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL
+  );
+  `,
 ];
 
 const SQLITE_MIGRATIONS: string[] = [
@@ -245,6 +265,26 @@ const SQLITE_MIGRATIONS: string[] = [
     dilution TEXT,
     created_at TEXT NOT NULL,
     PRIMARY KEY (code, contributor_hash)
+  );
+  `,
+  // 8 : retours des utilisateurs (texte effacé dès le ticket créé, captures au bout du délai annoncé)
+  `
+  CREATE TABLE feedback (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    message TEXT NOT NULL,
+    email TEXT,
+    context TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    delivered_at TEXT
+  );
+  CREATE TABLE feedback_images (
+    id TEXT PRIMARY KEY,
+    feedback_id TEXT NOT NULL REFERENCES feedback(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    key_hash TEXT UNIQUE,
+    data TEXT NOT NULL,
+    created_at TEXT NOT NULL
   );
   `,
 ];

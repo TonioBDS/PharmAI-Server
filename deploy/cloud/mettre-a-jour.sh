@@ -12,7 +12,7 @@ lire() { sed -n "s/^$1=//p" .env | tail -1; }
 echo "1/5 Sauvegarde de la base"
 mkdir -p sauvegardes
 fichier="sauvegardes/pharmai-avant-maj-$(date +%Y%m%d-%H%M%S).sql.gz"
-docker compose exec -T db pg_dump -U pharmai pharmai | gzip > "$fichier.tmp"
+docker compose exec -T db pg_dump -U pharmai --exclude-table-data=feedback_images pharmai | gzip > "$fichier.tmp"
 mv "$fichier.tmp" "$fichier"
 echo "    $fichier ($(du -h "$fichier" | cut -f1))"
 

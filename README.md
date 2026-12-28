@@ -160,6 +160,11 @@ au hasard pour cet usage permet de compter des téléphones différents. Un coup
 moins `CODE_MIN_VOTES` téléphones donnent la même réponse, majoritaire pour ce code ; PharmAI-Data
 récupère chaque semaine les couples confirmés pour le catalogue signé.
 
+Retours des utilisateurs (serveur central seulement) : `FEEDBACK_REPO`, `FEEDBACK_GITHUB_TOKEN` (vides : désactivé),
+`PUBLIC_URL`, `FEEDBACK_RETENTION_DAYS` (90), `FEEDBACK_DAILY_LIMIT` (200). Chaque message envoyé depuis l'app devient
+un ticket dans un dépôt GitHub privé ; le texte et l'e-mail sont alors effacés du serveur. Les captures d'écran
+restent sur le serveur, derrière un lien secret, jusqu'à la fin du délai. Voir [docs/CLOUD.md](docs/CLOUD.md).
+
 ## API v1
 
 Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède qu'à son foyer.
@@ -169,6 +174,8 @@ Authentification : `Authorization: Bearer <deviceToken>`. Un appareil n'accède 
 | GET | `/health` | tous | État du serveur et de la base ; `imageSearch` : `false`, `devices` ou `public` ; `subscriptions` |
 | POST | `/v1/codes/contribute` | tous (si `CODE_CONTRIBUTIONS`) | Code d'homéopathie reconnu `{code, cis, dilution?, contributor}` → `204` ; `404` si désactivé |
 | GET | `/v1/codes/confirmed` | tous (si `CODE_CONTRIBUTIONS`) | Couples confirmés → `codes: [{code, cis, dilution, votes}]` |
+| POST | `/v1/feedback` | tous (si `FEEDBACK_REPO`) | Retour d'utilisateur `{id, kind, message, email?, context, images?}` (3 JPEG au plus, en base64) → `204` ; `404` si désactivé, `429` au-delà des plafonds |
+| GET | `/v1/feedback/images/:key` | lien secret | Capture d'écran jointe à un retour (JPEG) |
 | POST | `/v1/images/search` | appareils (ou tous si `IMAGE_SEARCH_PUBLIC`) | Recherche d'images `{q, lang?}` → `images: [{thumbnail, url, width?, height?, source?}]` ; `404` sans clé, `429` au-delà des plafonds, `402` sans abonnement en cours (si `SUBSCRIPTIONS`) |
 | POST | `/v1/products/lookup` | comme `/v1/images/search` | Nom d'un produit par son code-barres `{ean, lang?}` → `names: [{name, source?}]` (le plus sûr d'abord, vide si rien) ; mêmes réponses d'erreur, plafond commun |
 | POST | `/v1/households` | sans jeton | Crée un foyer et son premier appareil (administrateur), si `ALLOW_REGISTRATION` |
