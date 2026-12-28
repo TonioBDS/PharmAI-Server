@@ -232,6 +232,46 @@ describe.each(targets)('API PharmAI (%s)', (_name, url) => {
     expect((await app.inject({ method: 'DELETE', url: dev(b, b.deviceId), headers: bearer(b.deviceToken) })).statusCode).toBe(204);
   });
 
+  it('laisse retirer un administrateur sans connexion depuis 8 jours, pas avant', async () => {
+    const a = await newHousehold();
+    const b = await join(a, 'admin', 'Ancien iPhone');
+    const c = await join(a, 'member', 'Tablette');
+    const url = (id: string) => `/v1/households/${a.householdId}/devices/${id}`;
+    const remove = (by: { deviceToken: string }, id: string) => app.inject({ method: 'DELETE', url: url(id), headers: bearer(by.deviceToken) });
+    const seen = (days: number | null) =>
+      db.query('UPDATE devices SET last_seen_at = $1 WHERE id = $2', [days === null ? null : new Date(Date.now() - days * 86_400_000).toISOString(), b.deviceId]);
+    const list = async () =>
+      (await app.inject({ method: 'GET', url: `/v1/households/${a.householdId}/devices`, headers: bearer(a.deviceToken) })).json() as {
+        rekeyNeeded: boolean;
+        devices: { id: string; removableAt: string | null }[];
+      };
+    const removableAt = async (id: string) => (await list()).devices.find((d) => d.id === id)!.removableAt;
+
+    // Jamais connecté : le délai court depuis son ajout
+    await seen(null);
+    expect((await remove(a, b.deviceId)).statusCode).toBe(403);
+    await seen(7.9);
+    expect(new Date((await removableAt(b.deviceId))!).getTime()).toBeGreaterThan(Date.now());
+    expect((await remove(a, b.deviceId)).json()).toEqual({ error: 'admin_protected' });
+    // Ni soi-même, ni les membres (retirables à tout moment) n'ont de date
+    expect(await removableAt(a.deviceId)).toBeNull();
+    expect(await removableAt(c.deviceId)).toBeNull();
+
+    await seen(8.1);
+    expect(new Date((await removableAt(b.deviceId))!).getTime()).toBeLessThan(Date.now());
+    // Réservé aux administrateurs, et sans rétrogradation possible
+    expect((await remove(c, b.deviceId)).statusCode).toBe(403);
+    expect((await app.inject({ method: 'PATCH', url: url(b.deviceId), headers: bearer(a.deviceToken), payload: { role: 'member' } })).statusCode).toBe(403);
+    // Il se reconnecte : de nouveau protégé
+    expect((await pull(b)).statusCode).toBe(200);
+    expect((await remove(a, b.deviceId)).statusCode).toBe(403);
+
+    await seen(8.1);
+    expect((await remove(a, b.deviceId)).statusCode).toBe(204);
+    expect((await pull(b)).statusCode).toBe(401);
+    expect(await list()).toMatchObject({ rekeyNeeded: true });
+  });
+
   it('renouvelle la clé du foyer après un départ : époques et enveloppes par appareil', async () => {
     const a = await newHousehold();
     const b = await join(a, 'member');
