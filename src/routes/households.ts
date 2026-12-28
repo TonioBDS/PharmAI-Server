@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { bearer, hash, newInviteCode, newToken, parseScopes, randomUUID, rateLimiter, requireDevice, Role, ROLES, SCOPE_PATTERN } from '../auth.js';
 import type { Config } from '../config.js';
-import { deleteAfter } from '../cleanup.js';
+import { adminRemovableAt, deleteAfter } from '../cleanup.js';
 import { Db, iso, Query } from '../db.js';
 import { subscriptionOf } from '../subscription.js';
 
@@ -242,6 +242,8 @@ export async function householdRoutes(app: FastifyInstance, opts: { db: Db; conf
         lastSeenAt: iso(d.last_seen_at),
         current: d.id === request.device!.deviceId,
         scopes: d.role === 'admin' ? null : parseScopes(d.scopes),
+        // Autre administrateur : date à partir de laquelle il pourra être retiré s'il ne se reconnecte pas
+        removableAt: d.role === 'admin' && d.id !== request.device!.deviceId ? adminRemovableAt(d.last_seen_at, d.created_at) : null,
       })),
       keyEpoch: Number(h?.key_epoch ?? 1),
       // Un appareil est parti : un administrateur doit renouveler la clé du foyer
@@ -356,7 +358,8 @@ export async function householdRoutes(app: FastifyInstance, opts: { db: Db; conf
   );
 
   /**
-   * Révoquer un appareil (administrateur ; jamais un autre administrateur) ou quitter le partage (soi-même).
+   * Révoquer un appareil (administrateur) ou quitter le partage (soi-même).
+   * Un autre administrateur n'est révocable qu'après ADMIN_INACTIVE_DAYS jours sans connexion.
    * Le dernier appareil qui part efface le foyer du serveur.
    */
   app.delete('/v1/households/:householdId/devices/:deviceId', { schema: { params: deviceParams }, preHandler: anyDevice }, async (request, reply) => {
@@ -364,14 +367,17 @@ export async function householdRoutes(app: FastifyInstance, opts: { db: Db; conf
     const me = request.device!;
     if (deviceId !== me.deviceId && me.role !== 'admin') return reply.code(403).send({ error: 'forbidden_role' });
     const status = await db.tx(async (query) => {
-      const { rows } = await query<{ role: Role }>('SELECT role FROM devices WHERE id = $1 AND household_id = $2 AND revoked_at IS NULL', [deviceId, me.householdId]);
+      const { rows } = await query<{ role: Role; last_seen_at: unknown; created_at: unknown }>(
+        'SELECT role, last_seen_at, created_at FROM devices WHERE id = $1 AND household_id = $2 AND revoked_at IS NULL',
+        [deviceId, me.householdId],
+      );
       if (!rows[0]) return 404;
       if ((await activeDevices(query, me.householdId)) <= 1) {
         await query('DELETE FROM households WHERE id = $1', [me.householdId]);
         return 204;
       }
-      // Un administrateur ne peut pas en révoquer un autre : chacun ne peut que partir de lui-même
-      if (rows[0].role === 'admin' && deviceId !== me.deviceId) return 403;
+      // Un administrateur actif ne part que de lui-même ; disparu depuis assez longtemps, un autre peut le retirer
+      if (rows[0].role === 'admin' && deviceId !== me.deviceId && now() < adminRemovableAt(rows[0].last_seen_at, rows[0].created_at)) return 403;
       if (rows[0].role === 'admin' && (await activeAdmins(query, me.householdId)) <= 1) return 409;
       await query('UPDATE devices SET revoked_at = $1 WHERE id = $2', [now(), deviceId]);
       // L'appareil parti connaît la clé du foyer : elle doit être renouvelée pour les autres

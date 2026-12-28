@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.8.0
+
+- Un téléphone administrateur perdu, ou dont l'app a été supprimée, peut être retiré du partage par un autre administrateur après 8 jours sans connexion.
+
 ## 0.7.0
 
 - Préparation de PharmAI Cloud (service sur abonnement) : rien ne change pour un serveur personnel.

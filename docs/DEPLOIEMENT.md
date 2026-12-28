@@ -102,7 +102,8 @@ changer et les téléphones ne trouveront plus le serveur.
 **Kit de secours.** À la création du partage, l'app affiche un code et son QR code :
 imprimez-le ou gardez-le dans un gestionnaire de mots de passe. Si le téléphone
 administrateur est perdu, un nouveau téléphone retrouve tout le partage avec ce kit
-(écran Partage › Restaurer avec le kit de secours). Sans kit et sans autre administrateur,
+(écran Partage › Restaurer avec le kit de secours). S'il reste un autre administrateur, il peut
+retirer le téléphone perdu après 8 jours sans connexion. Sans kit et sans autre administrateur,
 le partage ne peut plus être administré (les données restent sur les autres téléphones).
 
 ## 7. Fermer les inscriptions

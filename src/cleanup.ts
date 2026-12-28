@@ -19,6 +19,14 @@ export async function purgeInactive(db: Db, days: number, now = new Date()): Pro
   return rows.length;
 }
 
+/** Un administrateur sans connexion depuis ce délai (téléphone perdu, app supprimée) peut être retiré par un autre. */
+export const ADMIN_INACTIVE_DAYS = 8;
+
+/** Date à partir de laquelle un autre administrateur pourra retirer celui-ci, d'après sa dernière connexion (ou son ajout). */
+export function adminRemovableAt(lastSeen: unknown, createdAt: unknown): string {
+  return new Date(new Date((lastSeen ?? createdAt) as string).getTime() + ADMIN_INACTIVE_DAYS * DAY).toISOString();
+}
+
 /** Date à partir de laquelle un foyer sans nouvelle connexion sera effacé (null : jamais). */
 export function deleteAfter(lastActivity: unknown, days: number): string | null {
   if (days <= 0 || !lastActivity) return null;
