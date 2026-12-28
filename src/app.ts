@@ -11,7 +11,7 @@ import { imageRoutes } from './routes/images.js';
 import { purgeInactive } from './cleanup.js';
 import { purgeExpired } from './subscription.js';
 
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 
 /** `fetch` : remplacé dans les tests (appels à Brave Search et à GitHub). */
 export function buildApp(config: Config, db: Db, deps: { fetch?: typeof fetch } = {}): FastifyInstance {

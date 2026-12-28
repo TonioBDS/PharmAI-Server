@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 0.9.0
+
+- Préparation des retours d'utilisateurs reçus par le serveur central de PharmAI : rien ne change pour un serveur personnel.
+
 ## 0.8.0
 
 - Un téléphone administrateur perdu, ou dont l'app a été supprimée, peut être retiré du partage par un autre administrateur après 8 jours sans connexion.
