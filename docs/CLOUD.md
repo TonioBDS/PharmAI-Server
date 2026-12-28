@@ -121,3 +121,18 @@ docker compose start server
 - Pare-feu : seuls 22 (SSH, idéalement restreint), 80 et 443.
 - Mises à jour de sécurité automatiques du système (`unattended-upgrades` sur Debian/Ubuntu).
 - Le fichier `.env` contient le mot de passe de la base et la clé Brave : ne jamais le publier.
+
+## Retours des utilisateurs
+
+Chaque message envoyé depuis l'app (Réglages › Donner mon avis) devient un ticket dans un dépôt GitHub **privé**.
+
+1. Créer un dépôt privé réservé à cet usage, par exemple `PharmAI-Retours`.
+2. GitHub › Settings › Developer settings › Fine-grained tokens : un jeton limité à ce seul dépôt, avec le
+   droit « Issues : Read and write » et rien d'autre. Noter sa date d'expiration : passé ce jour, les retours
+   attendent sur le serveur (« ticket GitHub refusé » dans le journal) et partent dès que le jeton est remplacé.
+3. Dans `.env` : `FEEDBACK_REPO=compte/PharmAI-Retours` et `FEEDBACK_GITHUB_TOKEN=…`, puis `docker compose up -d`.
+4. `/health` doit répondre `"feedback":true`.
+
+Le texte et l'e-mail sont effacés du serveur dès que le ticket existe. Les captures d'écran sont effacées au bout
+de 90 jours et ne sont pas dans les sauvegardes. Un ticket peut contenir l'e-mail de la personne : le supprimer
+si elle le demande.

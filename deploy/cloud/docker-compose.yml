@@ -50,6 +50,10 @@ services:
       INACTIVE_DAYS: "0"
       # Serveur central : reçoit les codes d'homéopathie reconnus par les téléphones (lus par PharmAI-Data)
       CODE_CONTRIBUTIONS: ${CODE_CONTRIBUTIONS:-true}
+      # Retours des utilisateurs : un ticket par message dans un dépôt GitHub privé (sans jeton : désactivé)
+      PUBLIC_URL: https://${DOMAIN:-cloud.pharmai.letusgeek.com}
+      FEEDBACK_REPO: ${FEEDBACK_REPO:-}
+      FEEDBACK_GITHUB_TOKEN: ${FEEDBACK_GITHUB_TOKEN:-}
     ports:
       # Seulement en local : pour un proxy déjà présent sur la machine (Apache, Nginx)
       - "127.0.0.1:${LOCAL_PORT:-8095}:8080"
@@ -75,6 +79,7 @@ services:
 
   sauvegarde:
     # Copie quotidienne de la base (armoires chiffrées par les téléphones), 14 jours gardés.
+    # Les captures d'écran des retours n'y sont pas : elles doivent disparaître au bout de 90 jours.
     # Les fichiers arrivent dans ./sauvegardes : les copier aussi hors de la machine (docs/CLOUD.md).
     image: postgres:16-alpine
     restart: unless-stopped
@@ -91,7 +96,7 @@ services:
       - |
         while true; do
           f=/sauvegardes/pharmai-$$(date +%Y%m%d-%H%M).sql.gz
-          pg_dump -h db -U pharmai pharmai | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "sauvegarde $$f"
+          pg_dump -h db -U pharmai --exclude-table-data=feedback_images pharmai | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "sauvegarde $$f"
           find /sauvegardes -name 'pharmai-*.sql.gz' -mtime +14 -delete
           sleep 86400
         done

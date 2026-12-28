@@ -5,8 +5,9 @@
 - Principe central : le serveur ne lit jamais le contenu des armoires. Il stocke des blocs
   chiffrés (`nonce`, `ciphertext`) et les métadonnées minimales de routage. Ne jamais ajouter
   de champ en clair décrivant des médicaments, des personnes ou des symptômes.
-  Seule exception : `code_contributions` (codes d'homéopathie partagés), qui décrit des produits du
-  commerce et n'est liée à aucun foyer, appareil, compte ni adresse IP.
+  Deux exceptions, liées à aucun foyer, appareil, compte ni adresse IP : `code_contributions` (codes
+  d'homéopathie partagés), qui décrit des produits du commerce ; `feedback` (messages que l'utilisateur
+  écrit et envoie lui-même à LET US GEEK), effacé dès le ticket créé, captures au bout de 90 jours.
 - Jamais de jeton, de code d'invitation ni de contenu dans les journaux ; seuls leurs hachés
   SHA-256 sont stockés.
 - Deux moteurs (SQLite par défaut, PostgreSQL) : SQL commun (`$1`, dates ISO passées par le code),

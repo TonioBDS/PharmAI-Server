@@ -37,6 +37,16 @@ export interface Config {
   codeContributions: boolean;
   /** Téléphones différents qui doivent donner la même réponse pour qu'un code soit confirmé. */
   codeMinVotes: number;
+  /** Adresse publique du serveur (liens des captures d'écran dans les tickets), sans « / » final. */
+  publicUrl: string;
+  /** Dépôt GitHub privé (« compte/depot ») où créer un ticket par retour d'utilisateur (serveur central seulement). */
+  feedbackRepo: string;
+  /** Jeton GitHub limité à ce dépôt, droit « Issues : lecture et écriture ». */
+  feedbackToken: string;
+  /** Jours avant l'effacement des captures d'écran : annoncé dans la politique de confidentialité. */
+  feedbackRetentionDays: number;
+  /** Retours acceptés par 24 heures, tous téléphones confondus. */
+  feedbackDailyLimit: number;
 }
 
 function bool(value: string | undefined, fallback: boolean): boolean {
@@ -73,6 +83,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     subscriptionGraceDays: int(env.SUBSCRIPTION_GRACE_DAYS, 30, true),
     codeContributions: bool(env.CODE_CONTRIBUTIONS, false),
     codeMinVotes: int(env.CODE_MIN_VOTES, 2),
+    publicUrl: (env.PUBLIC_URL ?? '').replace(/\/+$/, ''),
+    feedbackRepo: /^[\w.-]+\/[\w.-]+$/.test(env.FEEDBACK_REPO ?? '') ? env.FEEDBACK_REPO! : '',
+    feedbackToken: env.FEEDBACK_GITHUB_TOKEN ?? '',
+    feedbackRetentionDays: int(env.FEEDBACK_RETENTION_DAYS, 90),
+    feedbackDailyLimit: int(env.FEEDBACK_DAILY_LIMIT, 200),
   };
 }
 
